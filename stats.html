@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="en-AU"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Gig Guide usage</title><meta name="robots" content="noindex">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Big+Shoulders+Display:wght@800&family=Figtree:wght@400;600&display=swap">
+<style>
+:root{--bg:#f3f5f4;--ink:#13201c;--mut:#5b6a65;--acc:#0f7a6a;--hot:#d4441f;--card:#fff;--line:#d8dfdc}
+*{box-sizing:border-box;min-width:0}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Figtree,-apple-system,sans-serif}
+main{max-width:720px;margin:0 auto;padding:20px 16px 48px}
+h1{font:800 40px/1.05 "Big Shoulders Display",sans-serif;margin:0 0 4px;letter-spacing:.3px}h1 span{color:var(--hot)}
+h2{font:800 22px/1.1 "Big Shoulders Display",sans-serif;margin:28px 0 10px;letter-spacing:.3px;text-transform:uppercase}
+.sub{color:var(--mut);margin:0 0 18px}
+.tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}
+.tile{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px}
+.tile b{display:block;font:800 38px/1 "Big Shoulders Display",sans-serif}.tile span{color:var(--mut);font-size:14px}
+.row{display:grid;grid-template-columns:7.5em 1fr 3em;gap:10px;align-items:center;padding:4px 0;font-size:15px}
+.bar{height:14px;background:#e3ebe8;border-radius:7px;overflow:hidden}.bar i{display:block;height:100%;background:var(--acc)}
+.row em{font-style:normal;text-align:right;font-variant-numeric:tabular-nums}
+button{font:600 16px Figtree,sans-serif;border:0;border-radius:999px;padding:12px 20px;min-height:44px;background:var(--acc);color:#fff;cursor:pointer}
+button.l{background:none;color:var(--acc);padding:6px 0;min-height:0}
+.note{background:#fff6e6;border:1px solid #f0d49a;border-radius:12px;padding:12px 14px}
+.small{color:var(--mut);font-size:14px}
+</style></head><body><main>
+<h1>Gig Guide <span>usage</span></h1>
+<p class="sub">Counts only. No names, emails, ratings or plans are shown here.</p>
+<div id="out"><p>Loading…</p></div>
+<p class="small" id="foot"></p>
+</main>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+<script>
+{
+const $=id=>document.getElementById(id),out=$('out');
+firebase.initializeApp({apiKey:"AIzaSyD8JHAzNDxUyN1cc9tPITQCWy-3Mq3olhU",authDomain:"our-gig-guide.firebaseapp.com",projectId:"our-gig-guide",appId:"1:76576510595:web:bec564079e51b8c39101b6"});
+const auth=firebase.auth(),fs=firebase.firestore();
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const day=d=>{d=d||new Date();return new Date(d.getTime()-d.getTimezoneOffset()*6e4).toISOString().slice(0,10)};
+const LABELS={open:'App opens',rate:'Bands rated',add_band:'Bands added',plan_shortlist:'Added to Maybe',plan_letsgo:"Let's go picks",invite_copy:'Gig invites copied',invite_email:'Welcomes sent',join:'Joined a group',household_new:'Groups started',club_tick:'Clubs ticked',date_check:'Dates checked',homescreen:'Put on home screen'};
+function signIn(){out.innerHTML='<p>Sign in with the Google account you use for the Gig Guide.</p><button id="go">Sign in with Google</button>';
+  $('go').onclick=()=>auth.signInWithPopup(new firebase.auth.GoogleAuthProvider()).catch(e=>{out.insertAdjacentHTML('beforeend','<p class="small">'+esc(e.code||e.message)+'</p>')})}
+async function owner(u){
+  const ref=fs.doc('config/owner');let o=null;try{const x=await ref.get();o=x.exists?x.data():null}catch(e){}
+  if(!o){out.innerHTML=`<div class="note"><b>Set this up once</b><p>Make <b>${esc(u.email||'this account')}</b> the only account that can see these counts. This can't be changed later, so only tap it if this is your own Google account.</p><button id="claim">Yes, this is me</button></div>`;
+    $('claim').onclick=async()=>{try{await ref.set({uid:u.uid,at:Date.now()});load()}catch(e){out.innerHTML='<p>Couldn\'t save. '+esc(e.code||'')+'</p>'}};return false}
+  if(o.uid!==u.uid){out.innerHTML='<p>This page is only for the app\'s owner.</p><button class="l" id="so">Sign in with a different account</button>';$('so').onclick=()=>auth.signOut();return false}
+  return true}
+function bars(rows){const max=Math.max(1,...rows.map(r=>r[1]));return rows.map(([k,v])=>`<div class="row"><span>${esc(k)}</span><div class="bar"><i style="width:${Math.round(v/max*100)}%"></i></div><em>${v}</em></div>`).join('')}
+async function load(){
+  const u=auth.currentUser;if(!u)return signIn();
+  if(!(await owner(u)))return;
+  let q;try{q=await fs.collection('stats').get()}catch(e){out.innerHTML='<p>Couldn\'t read the counts ('+esc(e.code||'')+').</p>';return}
+  const s=q.docs.map(d=>d.data()),now=Date.now(),D=864e5;
+  const n=f=>s.filter(f).length;
+  const groups=new Set(s.map(x=>x.hh).filter(Boolean)).size;
+  const ver={},dev={},feat={},daily={};
+  const since=day(new Date(now-30*D)),last14=[];for(let i=13;i>=0;i--)last14.push(day(new Date(now-i*D)));
+  for(const x of s){ver[x.v||'?']=(ver[x.v||'?']||0)+1;dev[x.device||'?']=(dev[x.device||'?']||0)+1;
+    for(const [d,ev] of Object.entries(x.days||{})){if(d>=last14[0]&&ev.open)daily[d]=(daily[d]||0)+1;if(d<since)continue;for(const [k,v] of Object.entries(ev))feat[k]=(feat[k]||0)+v}}
+  out.innerHTML=`<div class="tiles">
+    <div class="tile"><b>${s.length}</b><span>People who've started it</span></div>
+    <div class="tile"><b>${n(x=>now-(x.last||0)<7*D)}</b><span>Opened it this week</span></div>
+    <div class="tile"><b>${n(x=>now-(x.last||0)<30*D)}</b><span>Opened it this month</span></div>
+    <div class="tile"><b>${n(x=>now-(x.first||0)<7*D)}</b><span>New this week</span></div>
+    <div class="tile"><b>${groups}</b><span>Groups</span></div>
+    <div class="tile"><b>${n(x=>x.icon)}</b><span>On a home screen</span></div></div>
+    <h2>People opening it, last 14 days</h2>${bars(last14.map(d=>[new Date(d+'T00:00:00').toLocaleDateString('en-AU',{weekday:'short',day:'numeric',month:'short'}),daily[d]||0]))}
+    <h2>Feature use, last 30 days</h2>${bars(Object.entries(feat).filter(([k])=>LABELS[k]).sort((a,b)=>b[1]-a[1]).map(([k,v])=>[LABELS[k],v]))||'<p class="small">Nothing yet.</p>'}
+    <h2>Phone or computer</h2>${bars(Object.entries(dev))}
+    <h2>App version</h2>${bars(Object.entries(ver).sort())}`;
+  $('foot').innerHTML='Signed in as the owner. <button class="l" id="so">Sign out</button>';$('so').onclick=()=>auth.signOut();
+}
+auth.onAuthStateChanged(()=>load());
+}
+</script></body></html>

@@ -3,70 +3,47 @@ service cloud.firestore {
   match /databases/{db}/documents {
     function signedIn() { return request.auth != null; }
     function me() { return request.auth.uid; }
-    function isMember(code) {
-      return signedIn() && exists(/databases/$(db)/documents/groups/$(code)/members/$(me()));
-    }
     function isOwner() {
       return signedIn() && get(/databases/$(db)/documents/config/owner).data.uid == me();
     }
-
-    // Each person's own pointer to their group
-    match /users/{uid} {
+    // Each group's ratings, plans and clubs. The 12-letter group code is the key, as in Mark's app.
+    match /hh/{code}/{sub}/{doc=**} {
+      allow read, write: if signedIn();
+    }
+    // Group names and one-use invite links: look up one at a time, never list
+    match /inv/{t} {
+      allow get, create: if signedIn();
+      allow update, delete: if signedIn() && resource.data.by == me();
+    }
+    match /inv/{t}/d/{i} {
+      allow get, create, delete: if signedIn();
+    }
+    // Each person's own private space
+    match /users/{uid}/{rest=**} {
       allow read, write: if signedIn() && me() == uid;
     }
-
-    // Private groups: only members read or change anything inside
-    match /groups/{code} {
-      allow read, update: if isMember(code);
-      allow create: if signedIn() && request.resource.data.createdBy == me();
-      allow delete: if false;
-
-      match /members/{uid} {
-        allow read: if isMember(code);
-        // Creator adds themselves, or a newcomer joins with a valid invite
-        allow create: if signedIn() && uid == me() && (
-          get(/databases/$(db)/documents/groups/$(code)).data.createdBy == me() ||
-          (request.resource.data.invite is string &&
-           get(/databases/$(db)/documents/invites/$(request.resource.data.invite)).data.group == code &&
-           get(/databases/$(db)/documents/invites/$(request.resource.data.invite)).data.expires > request.time)
-        );
-        allow delete: if signedIn() && (uid == me() || isMember(code));
-        allow update: if false;
-      }
-      match /{sub}/{doc} {
-        allow read, write: if isMember(code);
-      }
-    }
-
-    // Invite tokens: members create, anyone signed in can check one
-    match /invites/{token} {
+    // First names, so group members can see who else is in their group
+    match /names/{uid} {
       allow get: if signedIn();
-      allow list: if false;
-      allow create: if signedIn() && isMember(request.resource.data.group);
-      allow delete: if signedIn() && resource.data.createdBy == me();
-      allow update: if false;
+      allow write: if signedIn() && me() == uid;
     }
-
-    // Anonymous counts: anyone signed in may add 1, only Mark reads
-    match /stats/{doc} {
-      allow read: if isOwner();
-      allow create: if signedIn();
-      allow update: if signedIn();
-      allow delete: if isOwner();
+    match /waiting/{uid} {
+      allow get, write: if signedIn() && me() == uid;
     }
-
-    // Area requests (area name only) for the Tuesday task
-    match /areaRequests/{id} {
+    // Usage counts: each person writes their own; only Mark reads them all
+    match /stats/{uid} {
+      allow get, write: if signedIn() && me() == uid;
+      allow list: if isOwner();
+    }
+    // New clubs or areas friends add, for Mark's weekly check to take in
+    match /shared/{id} {
       allow read: if true;
-      allow create: if signedIn() && request.resource.data.keys().hasOnly(['area', 'at']);
-      allow update, delete: if false;
+      allow create, update: if signedIn();
     }
-
-    // Mark claims ownership once, on his first sign-in; never changes after
+    // Mark claims the usage page once; it never changes after
     match /config/owner {
-      allow read: if signedIn();
+      allow get: if signedIn();
       allow create: if signedIn() && request.resource.data.uid == me();
-      allow update, delete: if false;
     }
   }
 }

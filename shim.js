@@ -1,0 +1,133 @@
+/* Our Gig Guide (friends' version): stands in for Claude's page tools.
+   - Sign-in: Google, through Firebase.
+   - Private data (groups, ratings, plans, invites, usage counts): Firestore.
+   - Shared gig data (clubs, gigs, bands, ...): data/shared.json, copied from Mark's app each week.
+     Anything a friend adds to shared data (a new club, a new area) is saved in Firestore "shared"
+     and shown on top of the weekly copy until Mark's weekly check takes it in. */
+(function(){
+  var CFG={apiKey:"AIzaSyD8JHAzNDxUyN1cc9tPITQCWy-3Mq3olhU",authDomain:"our-gig-guide.firebaseapp.com",projectId:"our-gig-guide",
+    storageBucket:"our-gig-guide.firebasestorage.app",messagingSenderId:"76576510595",appId:"1:76576510595:web:bec564079e51b8c39101b6"};
+  var SHARED=/^(clubs|gigs|bands|photos|posters|requests|meta)$/;
+  var fb=window.firebase;
+  if(!fb){window.claude={use:function(){return Promise.resolve(null)}};return}
+  fb.initializeApp(CFG);
+  var auth=fb.auth(),fs=fb.firestore();
+  try{fs.settings({ignoreUndefinedProperties:true,merge:true})}catch(e){}
+  try{fs.enablePersistence({synchronizeTabs:true}).catch(function(){})}catch(e){}
+
+  /* ---------- errors in the shape the app expects ---------- */
+  function err(e){var c=e&&e.code||'';var code=/permission-denied|invalid-argument|not-found|failed-precondition/.test(c)?'invalid_argument':/resource-exhausted/.test(c)?'resource_exhausted':'unavailable';
+    return {code:code,message:(e&&e.message)||String(e)}}
+  function wrapP(p){return p.catch(function(e){throw err(e)})}
+
+  /* ---------- paths: the app's names -> Firestore ---------- */
+  /* data/users/<id>/<doc>  -> users/<id>/p/<doc>   (keeps documents at an even depth) */
+  function userPath(p){var s=p.split('/');if(s[0]==='data'&&s[1]==='users'){return ['users',s[2],'p'].concat(s.slice(3)).join('/')}return p}
+
+  /* ---------- the weekly copy of shared data ---------- */
+  var staticData=null,staticP=null,overlay={},overlayReady=null,listeners=[];
+  function loadStatic(){if(staticP)return staticP;
+    staticP=fetch('data/shared.json?h='+Math.floor(Date.now()/36e5),{cache:'no-cache'}).then(function(r){return r.ok?r.json():{}}).catch(function(){return {}}).then(function(j){staticData=j||{};return staticData});return staticP}
+  function startOverlay(){if(overlayReady)return overlayReady;
+    overlayReady=new Promise(function(res){var first=true;
+      fs.collection('shared').onSnapshot(function(q){var o={};q.docs.forEach(function(d){var x=d.data()||{};if(x.col&&x.id)o[x.col+'/'+x.id]=x});overlay=o;if(first){first=false;res()}listeners.forEach(function(f){try{f()}catch(e){}})},
+        function(){if(first){first=false;res()}})});return overlayReady}
+  function merged(col){var base=(staticData&&staticData[col])||{},out={};for(var k in base)out[k]=base[k];
+    for(var key in overlay){var x=overlay[key];if(x.col!==col)continue;if(x.deleted)delete out[x.id];else out[x.id]=Object.assign({},out[x.id]||{},x.data||{})}return out}
+  function fakeDoc(id,data){return {id:id,exists:data!==undefined&&data!==null,data:function(){return data?JSON.parse(JSON.stringify(data)):undefined},metadata:{fromCache:false,hasPendingWrites:false}}}
+  function fakeQuery(col,filters,order,lim){var m=merged(col),docs=Object.keys(m).sort().map(function(k){return fakeDoc(k,m[k])});
+    (filters||[]).forEach(function(f){docs=docs.filter(function(d){var v=(d.data()||{})[f[0]],w=f[2];switch(f[1]){case'==':return v===w;case'!=':return v!==w;case'<':return v<w;case'<=':return v<=w;case'>':return v>w;case'>=':return v>=w;case'in':return (w||[]).indexOf(v)>=0;case'not-in':return (w||[]).indexOf(v)<0;case'array-contains':return Array.isArray(v)&&v.indexOf(w)>=0}return true})});
+    if(order){docs.sort(function(a,b){var x=(a.data()||{})[order[0]],y=(b.data()||{})[order[0]];if(x===y)return 0;if(x===undefined)return 1;if(y===undefined)return -1;return (x<y?-1:1)*(order[1]==='desc'?-1:1)})}
+    if(lim)docs=docs.slice(0,lim);
+    return {docs:docs,size:docs.length,empty:!docs.length,metadata:{fromCache:false,hasPendingWrites:false},docChanges:function(){return docs.map(function(d,i){return {type:'added',doc:d,oldIndex:-1,newIndex:i}})}}}
+  function ready(){return Promise.all([loadStatic(),startOverlay()])}
+  function clean(o){o=JSON.parse(JSON.stringify(o||{}));delete o.addedBy;delete o.by;delete o.hh;return o}
+  function sharedDoc(col,id){var ref={id:id,path:col+'/'+id,
+    get:function(){return ready().then(function(){return fakeDoc(id,merged(col)[id])})},
+    set:function(d){return wrapP(fs.collection('shared').doc(col+'~'+id).set({col:col,id:id,data:clean(d),at:Date.now()}))},
+    update:function(d){return ready().then(function(){var cur=merged(col)[id];if(!cur)throw {code:'invalid_argument',message:'missing'};
+      return wrapP(fs.collection('shared').doc(col+'~'+id).set({col:col,id:id,data:clean(Object.assign({},cur,d)),at:Date.now()}))})},
+    delete:function(){return wrapP(fs.collection('shared').doc(col+'~'+id).set({col:col,id:id,deleted:true,at:Date.now()}))},
+    onSnapshot:function(next,error){var live=true,fire=function(){if(live)next(fakeDoc(id,merged(col)[id]))};ready().then(function(){fire();listeners.push(fire)});
+      return function(){live=false;listeners=listeners.filter(function(f){return f!==fire})}},
+    collection:function(){throw new TypeError('not supported')},acquire:function(){return Promise.resolve({acquired:true})}};return ref}
+  function sharedCol(col,filters,order,lim){var q={path:col,
+    where:function(f,op,v){return sharedCol(col,(filters||[]).concat([[f,op,v]]),order,lim)},
+    orderBy:function(f,dir){return sharedCol(col,filters,[f,dir||'asc'],lim)},
+    limit:function(n){return sharedCol(col,filters,order,n)},
+    get:function(){return ready().then(function(){return fakeQuery(col,filters,order,lim)})},
+    onSnapshot:function(next){var live=true,fire=function(){if(live)next(fakeQuery(col,filters,order,lim))};ready().then(function(){fire();listeners.push(fire)});
+      return function(){live=false;listeners=listeners.filter(function(f){return f!==fire})}},
+    doc:function(id){return sharedDoc(col,id||Math.random().toString(36).slice(2,12))},
+    add:function(d){var r=sharedDoc(col,Math.random().toString(36).slice(2,12));return r.set(d).then(function(){return r})}};return q}
+
+  /* ---------- Firestore, wrapped to match the app's calls ---------- */
+  function wrapDocRef(r){return {id:r.id,path:r.path,
+    get:function(){return wrapP(r.get())},
+    set:function(d){return wrapP(r.set(d))},
+    update:function(d){return wrapP(r.set(d,{merge:true}))},
+    delete:function(){return wrapP(r.delete())},
+    onSnapshot:function(next,error){return r.onSnapshot(next,function(e){if(error)error(err(e))})},
+    collection:function(p){return wrapQuery(r.collection(p))},
+    acquire:function(){return Promise.resolve({acquired:true})}}}
+  function wrapQuery(q){var o={path:q.path,
+    where:function(a,b,c){return wrapQuery(q.where(a,b,c))},orderBy:function(a,b){return wrapQuery(q.orderBy(a,b||'asc'))},limit:function(n){return wrapQuery(q.limit(n))},
+    get:function(){return wrapP(q.get())},
+    onSnapshot:function(next,error){return q.onSnapshot(next,function(e){if(error)error(err(e))})}};
+    if(q.doc){o.doc=function(id){return wrapDocRef(id?q.doc(id):q.doc())};o.add=function(d){var r=q.doc();return wrapP(r.set(d)).then(function(){return wrapDocRef(r)})}}
+    return o}
+  var db={
+    doc:function(p){var s=String(p).split('/');if(s.length%2)throw new TypeError('A document path needs an even number of segments: '+p);
+      if(s.length===2&&SHARED.test(s[0]))return sharedDoc(s[0],s[1]);return wrapDocRef(fs.doc(userPath(p)))},
+    collection:function(p){var s=String(p).split('/');if(!(s.length%2))throw new TypeError('A collection path needs an odd number of segments: '+p);
+      if(s.length===1&&SHARED.test(s[0]))return sharedCol(s[0]);return wrapQuery(fs.collection(userPath(p)))}};
+
+  /* ---------- who is signed in ---------- */
+  var me=null,names={};
+  var user={
+    id:function(){return Promise.resolve(me?me.uid:null)},
+    me:function(){return Promise.resolve({id:me?me.uid:null,name:me&&me.displayName||''})},
+    isOwner:function(){return Promise.resolve(false)},
+    canEdit:function(){return Promise.resolve(false)},
+    can:function(){return Promise.resolve(true)},
+    profiles:function(ids){return Promise.all((ids||[]).map(function(id){
+      if(me&&id===me.uid)return [id,{id:id,name:me.displayName||''}];
+      if(names[id])return [id,names[id]];
+      return fs.collection('names').doc(id).get().then(function(x){var p={id:id,name:(x.exists&&x.data().name)||''};names[id]=p;return [id,p]}).catch(function(){return [id,{id:id,name:''}]})
+    })).then(function(rows){var o={};rows.forEach(function(r){o[r[0]]=r[1]});return o})},
+    search:function(){return Promise.resolve([])}};
+
+  /* ---------- the sign-in screen ---------- */
+  var signedIn=new Promise(function(res){
+    auth.onAuthStateChanged(function(u){if(u){me=u;hideGate();
+      var first=String(u.displayName||'').trim().split(/\s+/)[0]||'';
+      fs.collection('names').doc(u.uid).set({name:first}).catch(function(){});
+      res(u)}else showGate()})});
+  function gate(){var g=document.getElementById('fbGate');if(g)return g;
+    g=document.createElement('div');g.id='fbGate';
+    g.innerHTML='<div class="fbBox"><div class="fbMark">♫</div><h1>Our Gig Guide</h1>'+
+      '<p>Live bands at the clubs near you every weekend, with the ones worth going to picked out for you. Free.</p>'+
+      '<button id="fbGo" type="button"><span class="g">G</span> Sign in with Google</button>'+
+      '<p class="fbMsg" id="fbMsg" aria-live="polite"></p>'+
+      '<p class="fbSmall">Signing in keeps your clubs and ratings safe, on any phone. Your email is never used for anything else, and Mark, who runs the app, only ever sees total counts.</p></div>';
+    var st=document.createElement('style');st.textContent='#fbGate{position:fixed;inset:0;z-index:9999;background:#14110f;color:#fff;display:grid;place-items:center;padding:24px;font:16px/1.5 Figtree,-apple-system,sans-serif}'+
+      '#fbGate .fbBox{max-width:380px;text-align:center;display:grid;gap:14px}#fbGate h1{font:800 40px/1.05 "Big Shoulders Display",sans-serif;margin:0;letter-spacing:.5px}'+
+      '#fbGate .fbMark{font-size:44px}#fbGate p{margin:0;color:#e9e3dc}#fbGate .fbSmall{font-size:13px;color:#b9b0a6}#fbGate .fbMsg{color:#ffb4a2;min-height:1.2em}'+
+      '#fbGo{font:600 17px Figtree,sans-serif;background:#fff;color:#222;border:0;border-radius:999px;padding:14px 22px;min-height:52px;cursor:pointer;display:inline-flex;gap:10px;align-items:center;justify-content:center}'+
+      '#fbGo .g{font-weight:800;color:#4285f4}';
+    document.head.appendChild(st);document.body.appendChild(g);
+    document.getElementById('fbGo').onclick=function(){var p=new fb.auth.GoogleAuthProvider();p.setCustomParameters({prompt:'select_account'});var m=document.getElementById('fbMsg');m.textContent='';
+      auth.signInWithPopup(p).catch(function(e){var c=e&&e.code||'';
+        if(/popup-blocked|operation-not-supported|web-storage-unsupported/.test(c))return auth.signInWithRedirect(p);
+        if(/popup-closed|cancelled-popup/.test(c))return;
+        m.textContent='Couldn\'t sign in ('+(c||'error')+'). Check your connection and try again.'})};
+    return g}
+  function showGate(){if(document.body)gate().hidden=false;else document.addEventListener('DOMContentLoaded',function(){gate().hidden=false})}
+  function hideGate(){var g=document.getElementById('fbGate');if(g)g.hidden=true}
+  window.ggSignOut=function(){auth.signOut().then(function(){location.reload()})};
+
+  window.claude={use:function(name){
+    if(name==='db')return signedIn.then(function(){return db});
+    if(name==='user')return signedIn.then(function(){return user});
+    return Promise.resolve(null)}};
+})();
