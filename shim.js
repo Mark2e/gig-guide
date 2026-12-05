@@ -172,6 +172,14 @@
     try{ev.prompt()}catch(x){return Promise.resolve(false)}
     return ev.userChoice.then(function(c){return !!c&&c.outcome==='accepted'}).catch(function(){return false})};
   window.addEventListener('appinstalled',function(){try{localStorage.setItem('gg_hsDone','1')}catch(x){}try{if(window.renderHsBar)window.renderHsBar()}catch(x){}});
+  /* Mark only: a "Usage" link in Settings to the counts page, shown when this Google account is the one that claimed config/owner */
+  var isOwn=false;
+  function usageCard(){if(!isOwn)return;var s=document.getElementById('view-settings');if(!s||document.getElementById('ggUsage'))return;
+    var c=document.createElement('div');c.className='setcard';c.id='ggUsage';
+    c.innerHTML='<h3>Usage (only you see this)</h3><p class="note">How many people use the app and which features, as total counts. No names, ratings or plans.</p><a class="btn primary big" style="justify-self:start" href="stats.html">Open usage counts</a>';
+    var q=document.getElementById('qrCard');if(q)q.insertAdjacentElement('afterend',c);else s.appendChild(c)}
+  signedIn.then(function(u){return fs.doc('config/owner').get().then(function(x){isOwn=!!(x.exists&&x.data().uid===u.uid);
+    if(isOwn){if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',usageCard);else usageCard()}})}).catch(function(){});
   try{if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(function(){})}catch(e){}
   window.ggSignOut=function(){auth.signOut().then(function(){location.reload()})};
 
