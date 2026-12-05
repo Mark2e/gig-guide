@@ -9,12 +9,13 @@ SITE = 'https://mark2e.github.io/gig-guide/'
 OLD_LINK = 'https://claude.ai/artifact/BTGrq7pyoPLPi6h649Vg8K'
 
 FB = '10.12.2'
+HEADTAGS = ('<link rel="icon" href="icon.png"><link rel="apple-touch-icon" href="apple-touch-icon.png">'
+            '<link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#d2441e">')
 HEAD = (f'<script src="https://www.gstatic.com/firebasejs/{FB}/firebase-app-compat.js"></script>'
         f'<script src="https://www.gstatic.com/firebasejs/{FB}/firebase-auth-compat.js"></script>'
         f'<script src="https://www.gstatic.com/firebasejs/{FB}/firebase-firestore-compat.js"></script>'
         '<script src="shim.js"></script>'
-        '<link rel="icon" href="icon.png"><link rel="apple-touch-icon" href="apple-touch-icon.png">'
-        '<link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#d2441e">'
+
         '<meta name="apple-mobile-web-app-title" content="Gig Guide">')
 
 WELCOME_OLD_START = "Getting started (about 5 minutes):"
@@ -45,6 +46,8 @@ CHANGES = [
      "You sign in with Google so your guide is safe on any phone; your email is never used for anything else. Mark, who runs it, only sees total counts, never names, ratings or plans."),
     ("First set up a FREE Claude account at claude.ai with ${W.email} (must be that email) if you haven't got one, then open ${link}.",
      "Open ${link} and sign in with Google."),
+    # icon + manifest must be in <head>, or Chrome ignores them ("This app cannot be installed", grey G icon)
+    ('</style></head><body>', '</style><title>Gig Guide</title>' + HEADTAGS + '<meta name="apple-mobile-web-app-title" content="Gig Guide"></head><body>'),
     # Mark: the name under the home-screen icon is just "Gig Guide"
     ('<title>Our Gig Guide</title>', '<title>Gig Guide</title>'),
     ('<h1>Our <span>Gig Guide</span></h1>', '<h1>Gig <span>Guide</span></h1>'),
