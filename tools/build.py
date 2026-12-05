@@ -45,6 +45,8 @@ CHANGES = [
      "You sign in with Google so your guide is safe on any phone; your email is never used for anything else. Mark, who runs it, only sees total counts, never names, ratings or plans."),
     ("First set up a FREE Claude account at claude.ai with ${W.email} (must be that email) if you haven't got one, then open ${link}.",
      "Open ${link} and sign in with Google."),
+    # Mark: the name under the home-screen icon is just "Gig Guide"
+    ('<title>Our Gig Guide</title>', '<title>Gig Guide</title>'),
     # home screen: one-tap install where the phone offers it (shim.js sets window.ggCanInstall / ggInstall)
     ("""<button class="hsgo" id="hsGo">Show me how</button>""", """<button class="hsgo" id="hsGo">'+(window.ggCanInstall?'Add it now':'Show me how')+'</button>"""),
     ("""$('hsGo').onclick=()=>{track('homescreen_open');showTab('settings');""", """$('hsGo').onclick=async()=>{track('homescreen_open');if(window.ggCanInstall&&window.ggInstall){if(await window.ggInstall())markHome();else renderHsBar();return}showTab('settings');"""),
