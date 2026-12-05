@@ -180,6 +180,10 @@
     var q=document.getElementById('qrCard');if(q)q.insertAdjacentElement('afterend',c);else s.appendChild(c)}
   signedIn.then(function(u){return fs.doc('config/owner').get().then(function(x){isOwn=!!(x.exists&&x.data().uid===u.uid);
     if(isOwn){if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',usageCard);else usageCard()}})}).catch(function(){});
+  /* Footer: show which Google account is signed in, so it's clear when a phone and a computer use different accounts */
+  signedIn.then(function(u){function put(){var v=document.getElementById('ver');if(!v||document.getElementById('ggWho'))return;
+    var s=document.createElement('div');s.id='ggWho';s.className='note';s.style.marginTop='4px';s.textContent='Signed in as '+(u.email||u.displayName||'your Google account');v.parentNode.appendChild(s)}
+    if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',put);else put()});
   try{if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(function(){})}catch(e){}
   window.ggSignOut=function(){auth.signOut().then(function(){location.reload()})};
 
