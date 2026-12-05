@@ -160,6 +160,7 @@
       return wrapP(ref.set({type:t,n:n,by:me.uid,at:new Date().toISOString()}).then(function(){var ps=[];
         for(var i=0;i<n;i++)ps.push(ref.collection('c').doc(String(i)).set({d:d.slice(i*CHUNK,(i+1)*CHUNK)}));return Promise.all(ps)})).then(function(){
         return {id:'fb_'+ref.id,url:'',contentType:t}})})})}};
+  try{if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(function(){})}catch(e){}
   window.ggSignOut=function(){auth.signOut().then(function(){location.reload()})};
 
   window.claude={use:function(name){
