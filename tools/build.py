@@ -13,7 +13,8 @@ HEAD = (f'<script src="https://www.gstatic.com/firebasejs/{FB}/firebase-app-comp
         f'<script src="https://www.gstatic.com/firebasejs/{FB}/firebase-auth-compat.js"></script>'
         f'<script src="https://www.gstatic.com/firebasejs/{FB}/firebase-firestore-compat.js"></script>'
         '<script src="shim.js"></script>'
-        '<link rel="icon" href="icon.png"><link rel="apple-touch-icon" href="icon.png">'
+        '<link rel="icon" href="icon.png"><link rel="apple-touch-icon" href="apple-touch-icon.png">'
+        '<link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#d2441e">'
         '<meta name="apple-mobile-web-app-title" content="Gig Guide">')
 
 WELCOME_OLD_START = "Getting started (about 5 minutes):"
