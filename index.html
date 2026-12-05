@@ -551,7 +551,7 @@ const sharedFor=k=>Object.entries(S.photos).filter(([,p])=>p&&p.key===k&&p.hh!==
 const usingShared=r=>!!(r&&r.usePhoto&&S.photos[r.usePhoto]&&S.photos[r.usePhoto].url);
 /* gig listings sometimes add "Duo"/"Band"/"Trio" to a name (e.g. "Hit Makers Band"); use the rated band's photo for those too */
 const ratedKey=act=>{const k=key(act);if(S.ratings[k])return k;const s=k.replace(/-(duo|trio|band|show)$/,"");return S.ratings[s]?s:k};
-const photoRec=act=>{const r=S.ratings[ratedKey(act)];if(!r)return null;if(usingShared(r)){const sp=S.photos[r.usePhoto];return {src:sp.url,r:sp}}return r.photo?{src:r.photo,r}:null};
+const photoRec=act=>{const r=S.ratings[ratedKey(act)];if(!r)return null;if(usingShared(r)){const sp=S.photos[r.usePhoto];return {src:sp.url,r:sp}}if(r.photo)return {src:r.photo,r};const sp=sharedFor(ratedKey(act))[0];return sp?{src:sp.url,r:sp}:null};
 const photoOf=act=>photoRec(act)?.src||null;
 const shareDoc=(k,r)=>{const d={act:r.act,key:k,url:r.photo,id:r.photoId||null,hh:hhId,by:myId||null,added:new Date().toISOString()};if(r.photoCrop)d.photoCrop=r.photoCrop;if(r.photoPos)d.photoPos=r.photoPos;return d};
 const syncShare=(k,r)=>{if(hhId&&S.photos[sharedId(k)]&&r&&r.photo)rdb.doc("photos/"+sharedId(k)).set(shareDoc(k,r)).catch(()=>{})};

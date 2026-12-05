@@ -56,7 +56,11 @@ def main(src, dst):
             b.setdefault('weeksListed', []).append(g['weekOf'])
             b['timesListed'] = b.get('timesListed', 0) + 1
         b['lastListed'] = max(b.get('lastListed', ''), g.get('date', ''))
-    data.update({'photos': {}, 'requests': {}})
+    # band photos live in the repo (photos/<key>.jpg); keep the list already in shared.json
+    old = {}
+    if os.path.exists(dst):
+        old = json.load(open(dst, encoding='utf-8')).get('photos') or {}
+    data.update({'photos': old, 'requests': {}})
     os.makedirs(os.path.dirname(dst) or '.', exist_ok=True)
     json.dump(data, open(dst, 'w', encoding='utf-8'), ensure_ascii=False, separators=(',', ':'))
     print({k: len(v) for k, v in data.items()})
