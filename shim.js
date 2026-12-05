@@ -112,7 +112,7 @@
       res(u)}else showGate()})});
   function gate(){var g=document.getElementById('fbGate');if(g)return g;
     g=document.createElement('div');g.id='fbGate';
-    g.innerHTML='<div class="fbBox"><div class="fbMark">♫</div><h1>Our Gig Guide</h1>'+
+    g.innerHTML='<div class="fbBox"><div class="fbMark">♫</div><h1>Gig Guide</h1>'+
       '<p>Live bands at the clubs near you every weekend, with the ones worth going to picked out for you. Free.</p>'+
       '<button id="fbGo" type="button"><span class="g">G</span> Sign in with Google</button>'+
       '<p class="fbMsg" id="fbMsg" aria-live="polite"></p>'+

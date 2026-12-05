@@ -47,6 +47,7 @@ CHANGES = [
      "Open ${link} and sign in with Google."),
     # Mark: the name under the home-screen icon is just "Gig Guide"
     ('<title>Our Gig Guide</title>', '<title>Gig Guide</title>'),
+    ('<h1>Our <span>Gig Guide</span></h1>', '<h1>Gig <span>Guide</span></h1>'),
     # home screen: one-tap install where the phone offers it (shim.js sets window.ggCanInstall / ggInstall)
     ("""<button class="hsgo" id="hsGo">Show me how</button>""", """<button class="hsgo" id="hsGo">'+(window.ggCanInstall?'Add it now':'Show me how')+'</button>"""),
     ("""$('hsGo').onclick=()=>{track('homescreen_open');showTab('settings');""", """$('hsGo').onclick=async()=>{track('homescreen_open');if(window.ggCanInstall&&window.ggInstall){if(await window.ggInstall())markHome();else renderHsBar();return}showTab('settings');"""),
