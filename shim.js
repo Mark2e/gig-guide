@@ -160,6 +160,18 @@
       return wrapP(ref.set({type:t,n:n,by:me.uid,at:new Date().toISOString()}).then(function(){var ps=[];
         for(var i=0;i<n;i++)ps.push(ref.collection('c').doc(String(i)).set({d:d.slice(i*CHUNK,(i+1)*CHUNK)}));return Promise.all(ps)})).then(function(){
         return {id:'fb_'+ref.id,url:'',contentType:t}})})})}};
+  /* Home screen: where the phone allows it (Android Chrome, Samsung Internet), one tap installs the app with its proper icon. */
+  var instEv=null;
+  function setBtn(){var c=document.getElementById('hsCardSet');if(!c)return;var b=document.getElementById('ggInstallBtn');
+    if(!window.ggCanInstall){if(b)b.remove();return}
+    if(b)return;b=document.createElement('button');b.id='ggInstallBtn';b.type='button';b.className='btn primary big';b.style.justifySelf='start';b.textContent='Add to home screen now';
+    b.onclick=function(){window.ggInstall()};var h=c.querySelector('h3');if(h)h.insertAdjacentElement('afterend',b);else c.prepend(b)}
+  window.addEventListener('beforeinstallprompt',function(e){e.preventDefault();instEv=e;window.ggCanInstall=true;
+    try{if(window.renderHsBar)window.renderHsBar()}catch(x){}setBtn()});
+  window.ggInstall=function(){if(!instEv)return Promise.resolve(false);var ev=instEv;instEv=null;window.ggCanInstall=false;setBtn();
+    try{ev.prompt()}catch(x){return Promise.resolve(false)}
+    return ev.userChoice.then(function(c){return !!c&&c.outcome==='accepted'}).catch(function(){return false})};
+  window.addEventListener('appinstalled',function(){try{localStorage.setItem('gg_hsDone','1')}catch(x){}try{if(window.renderHsBar)window.renderHsBar()}catch(x){}});
   try{if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(function(){})}catch(e){}
   window.ggSignOut=function(){auth.signOut().then(function(){location.reload()})};
 
