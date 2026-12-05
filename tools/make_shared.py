@@ -1,13 +1,13 @@
 """Turn exported documents (one JSON object per line, with "id") into data/shared.json.
 
 Usage: python3 -I tools/make_shared.py <export_dir> data/shared.json
-Files read if present: clubs.jsonl gigs.jsonl bands.jsonl meta.jsonl
+Files read if present: clubs.jsonl gigs.jsonl bands.jsonl meta.jsonl posters.jsonl
 Removes anything personal: who added things, group codes, and Mark's own rating notes.
 """
 import json, os, re, sys
 from datetime import datetime, timedelta, timezone
 
-DROP = {'addedBy', 'by', 'hh', 'byName', 'requested'}
+DROP = {'addedBy', 'by', 'hh', 'byName', 'requested', 'assetId', 'assetUrl', 'fileName', 'contentType'}
 PERSONAL = [r'★★? One of your (Must-see|Good) bands[^.]*\.\s*', r'\s*—\s*you rated them ✕ Dud\.?', r'You rated them[^.]*\.\s*']
 
 def key(s):
@@ -36,7 +36,7 @@ def read(path):
     return out
 
 def main(src, dst):
-    data = {c: read(os.path.join(src, c + '.jsonl')) for c in ['clubs', 'gigs', 'bands', 'meta']}
+    data = {c: read(os.path.join(src, c + '.jsonl')) for c in ['clubs', 'gigs', 'bands', 'meta', 'posters']}
     # keep only gigs from yesterday on (Sydney time, roughly), and never Moorebank Sports Club
     since = (datetime.now(timezone(timedelta(hours=10))) - timedelta(days=1)).strftime('%Y-%m-%d')
     data['gigs'] = {i: g for i, g in data['gigs'].items()
@@ -56,7 +56,7 @@ def main(src, dst):
             b.setdefault('weeksListed', []).append(g['weekOf'])
             b['timesListed'] = b.get('timesListed', 0) + 1
         b['lastListed'] = max(b.get('lastListed', ''), g.get('date', ''))
-    data.update({'photos': {}, 'posters': {}, 'requests': {}})
+    data.update({'photos': {}, 'requests': {}})
     os.makedirs(os.path.dirname(dst) or '.', exist_ok=True)
     json.dump(data, open(dst, 'w', encoding='utf-8'), ensure_ascii=False, separators=(',', ':'))
     print({k: len(v) for k, v in data.items()})

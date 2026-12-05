@@ -851,7 +851,7 @@ function posterLine(id){
   const ps=Object.values(S.posters).filter(p=>p.club===id).sort((a,b)=>(b.uploaded||"").localeCompare(a.uploaded||""));const p=ps[0];
   const local=S.posterMsg[id];
   if(!p&&!local)return "";
-  const st=p?.status==="done"?`Poster read: ${esc(p.summary||(p.found+" acts added"))}`:p?.status==="error"?`Couldn't read the poster: ${esc(p.summary||"")}`:p?"Poster uploaded; reading it now (a few minutes)…":"";
+  const st=p?.status==="done"?`Poster read: ${esc(p.summary||(p.found+" acts added"))}`:p?.status==="error"?`Couldn't read the poster: ${esc(p.summary||"")}`:p?"Poster uploaded. Tuesday's check reads it and adds its gigs.":"";
   return `<span class="note" style="grid-column:2/-1">${local?esc(local)+" ":""}${st}</span>`;
 }
 const DATE_TASK="trig_01Kj5nPDxxYywEK8oXu3E2oC";

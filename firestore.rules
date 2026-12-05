@@ -53,6 +53,20 @@ service cloud.firestore {
       allow read: if true;
       allow create: if signedIn() && request.resource.data.keys().hasOnly(['col', 'id', 'data', 'deleted', 'at']);
     }
+    // A copy of Mark's ratings and plans for his weekly band search. Only Mark writes it; read one at a time by its secret id, never listed.
+    match /mirror/{id} {
+      allow get: if true;
+      allow write: if isOwner();
+    }
+    // Club posters people upload, in pieces, for Mark's Tuesday check to read. Add only; read one at a time by id.
+    match /uploads/{id} {
+      allow get: if true;
+      allow create: if signedIn() && request.resource.data.by == me() && request.resource.data.n <= 8;
+    }
+    match /uploads/{id}/c/{i} {
+      allow get: if true;
+      allow create: if signedIn() && get(/databases/$(db)/documents/uploads/$(id)).data.by == me();
+    }
     // Mark claims the usage page once; it never changes after
     match /config/owner {
       allow get: if signedIn();

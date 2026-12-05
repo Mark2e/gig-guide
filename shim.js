@@ -39,7 +39,8 @@
     overlay[col+'/'+id]=doc;listeners.forEach(function(f){try{f()}catch(e){}});
     return wrapP(mine().doc(col+'~'+id).set(doc))}
   function merged(col){var base=(staticData&&staticData[col])||{},out={};for(var k in base)out[k]=base[k];
-    for(var key in overlay){var x=overlay[key];if(x.col!==col)continue;if(x.deleted)delete out[x.id];else out[x.id]=Object.assign({},out[x.id]||{},x.data||{})}return out}
+    for(var key in overlay){var x=overlay[key];if(x.col!==col)continue;if(x.deleted)delete out[x.id];else{out[x.id]=Object.assign({},out[x.id]||{},x.data||{});
+      var b0=base[x.id];if(col==='posters'&&b0&&b0.status&&b0.status!=='new')Object.assign(out[x.id],{status:b0.status,summary:b0.summary||'',found:b0.found||0})}}return out}
   function fakeDoc(id,data){return {id:id,exists:data!==undefined&&data!==null,data:function(){return data?JSON.parse(JSON.stringify(data)):undefined},metadata:{fromCache:false,hasPendingWrites:false}}}
   function fakeQuery(col,filters,order,lim){var m=merged(col),docs=Object.keys(m).sort().map(function(k){return fakeDoc(k,m[k])});
     (filters||[]).forEach(function(f){docs=docs.filter(function(d){var v=(d.data()||{})[f[0]],w=f[2];switch(f[1]){case'==':return v===w;case'!=':return v!==w;case'<':return v<w;case'<=':return v<=w;case'>':return v>w;case'>=':return v>=w;case'in':return (w||[]).indexOf(v)>=0;case'not-in':return (w||[]).indexOf(v)<0;case'array-contains':return Array.isArray(v)&&v.indexOf(w)>=0}return true})});
@@ -130,10 +131,40 @@
     return g}
   function showGate(){if(document.body)gate().hidden=false;else document.addEventListener('DOMContentLoaded',function(){gate().hidden=false})}
   function hideGate(){var g=document.getElementById('fbGate');if(g)g.hidden=true}
+  /* Mark only: a copy of his group's ratings and plans for his weekly band search in the old app.
+     Runs only if users/<uid>/p/mirror names a copy (set once by move.html); at most every 10 minutes. */
+  var mirT=0;
+  function mirror(){if(!me||Date.now()-mirT<6e5)return Promise.resolve();mirT=Date.now();var uid=me.uid,mid,code;
+    return fs.doc('users/'+uid+'/p/mirror').get().then(function(x){mid=x.exists&&x.data().id;if(!mid)throw 0;
+      return fs.doc('users/'+uid+'/p/membership').get()}).then(function(m){code=m.exists&&m.data().hh;if(!code)throw 0;
+      return Promise.all([fs.collection('hh/'+code+'/ratings').get(),fs.collection('hh/'+code+'/plans').get()])}).then(function(r){
+      var rt={},pl={};
+      r[0].forEach(function(d){var v=d.data();if(v.level===undefined||v.level===null||v.level===0)return;rt[d.id]={act:v.act||'',level:v.level,listen:!!v.listen,dance:!!v.dance,link:v.link||''}});
+      r[1].forEach(function(d){var v=d.data();pl[d.id]={act:v.act||'',club:v.club||'',date:v.date||'',gig:v.gig||d.id,status:v.status||''}});
+      return fs.doc('mirror/'+mid).set({at:new Date().toISOString(),ratings:rt,plans:pl})}).catch(function(){})}
+  window.ggMirror=function(){mirT=0;return mirror()};
+  signedIn.then(function(){setTimeout(mirror,8000)});
+  document.addEventListener('visibilitychange',function(){if(document.visibilityState==='hidden')mirror()});
+  /* Club posters: stored in Firestore in pieces (uploads/<id> + uploads/<id>/c/<n>), since free Firebase has no file storage.
+     Mark's Tuesday task reads them from there. Big photos are shrunk first so the text stays readable. */
+  var CHUNK=700000,MAXN=8;
+  function toB64(blob){return new Promise(function(res,rej){var r=new FileReader();r.onload=function(){res(String(r.result).split(',')[1]||'')};r.onerror=rej;r.readAsDataURL(blob)})}
+  function shrink(blob,px,q){return createImageBitmap(blob).then(function(im){var k=Math.min(1,px/Math.max(im.width,im.height)),c=document.createElement('canvas');
+    c.width=Math.round(im.width*k);c.height=Math.round(im.height*k);c.getContext('2d').drawImage(im,0,0,c.width,c.height);
+    return new Promise(function(res){c.toBlob(function(b){res(b||blob)},'image/jpeg',q)})})}
+  var assets={upload:function(blob){var type=blob.type||'application/octet-stream';
+    var ready=(/^image\//.test(type)&&blob.size>CHUNK*0.74)?shrink(blob,2400,0.82).then(function(b){return b.size>CHUNK*0.74*MAXN?shrink(b,1800,0.7):b}).catch(function(){return blob}):Promise.resolve(blob);
+    return ready.then(function(b){return toB64(b).then(function(d){var n=Math.ceil(d.length/CHUNK);
+      if(n>MAXN)throw {code:'invalid_argument',message:'That file is too big. Try a photo or screenshot of the poster instead.',plain:true};
+      var ref=fs.collection('uploads').doc(),t=b.type||type;
+      return wrapP(ref.set({type:t,n:n,by:me.uid,at:new Date().toISOString()}).then(function(){var ps=[];
+        for(var i=0;i<n;i++)ps.push(ref.collection('c').doc(String(i)).set({d:d.slice(i*CHUNK,(i+1)*CHUNK)}));return Promise.all(ps)})).then(function(){
+        return {id:'fb_'+ref.id,url:'',contentType:t}})})})}};
   window.ggSignOut=function(){auth.signOut().then(function(){location.reload()})};
 
   window.claude={use:function(name){
     if(name==='db')return signedIn.then(function(){return db});
+    if(name==='assets')return signedIn.then(function(){return assets});
     if(name==='user')return signedIn.then(function(){return user});
     return Promise.resolve(null)}};
 })();

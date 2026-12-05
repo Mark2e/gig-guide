@@ -57,6 +57,7 @@ SOFT = [
     ('Start it, and Claude suggests the clubs near you with live music.', 'Start it, and the Tuesday check finds the clubs near you with live music.'),
     ('works in some phone browsers but not inside the Claude app.', 'works in some phone browsers.'),
     ('>ask Claude to suggest clubs</button>', '>suggest clubs</button>'),
+    ('"Poster uploaded; reading it now (a few minutes)…"', '"Poster uploaded. Tuesday\'s check reads it and adds its gigs."'),
     ("""<p><b>Ask Mark</b> (or whoever invited you) to add the email address you use for Claude in the app's <b>Share</b> box, set to <b>Can edit</b>. Then open your invite link again.</p></section>
     <p class="msg">Mark: also check Share › General access isn't set to Anyone with the link. With a public link, friends can look but can't save.</p></div>""",
      """<p>Reload the page and try again. If it still says this, sign out at the bottom of Settings, sign back in with Google, and let Mark know.</p></section></div>"""),
