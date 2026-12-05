@@ -5,6 +5,7 @@ Files read if present: clubs.jsonl gigs.jsonl bands.jsonl meta.jsonl
 Removes anything personal: who added things, group codes, and Mark's own rating notes.
 """
 import json, os, re, sys
+from datetime import datetime, timedelta, timezone
 
 DROP = {'addedBy', 'by', 'hh', 'byName', 'requested'}
 PERSONAL = [r'★★? One of your (Must-see|Good) bands[^.]*\.\s*', r'\s*—\s*you rated them ✕ Dud\.?', r'You rated them[^.]*\.\s*']
@@ -36,6 +37,13 @@ def read(path):
 
 def main(src, dst):
     data = {c: read(os.path.join(src, c + '.jsonl')) for c in ['clubs', 'gigs', 'bands', 'meta']}
+    # keep only gigs from yesterday on (Sydney time, roughly), and never Moorebank Sports Club
+    since = (datetime.now(timezone(timedelta(hours=10))) - timedelta(days=1)).strftime('%Y-%m-%d')
+    data['gigs'] = {i: g for i, g in data['gigs'].items()
+                    if str(g.get('date', '')) >= since and not re.search(r'moorebank|sporties', i + ' ' + str(g.get('club', '')) + ' ' + str(g.get('venue', '')), re.I)}
+    # safety: never replace the site's data with a broken or empty export
+    if len(data['clubs']) < 10 or not data['gigs']:
+        sys.exit('Export looks incomplete (%d clubs, %d gigs) - shared.json left unchanged' % (len(data['clubs']), len(data['gigs'])))
     # bands seen in the gigs, when no full band list was exported
     for g in data['gigs'].values():
         k = key(g.get('act'))
