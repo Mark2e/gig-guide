@@ -832,7 +832,7 @@ function renderClubs(){
   $("clubCount").textContent=mine.length?`(${n}/${mine.length})`:"";
   if(!S.clubsRaw||(!S.ready&&!S.clubsRaw.length)){box.innerHTML=`<div class="empty" style="margin-top:12px"><strong>Loading the club list…</strong>${S.clubsErr?"It didn't load. ":""}<button type="button" class="btn" style="justify-self:start" data-reloadclubs>Try again</button></div>`;return}
   const goneHTML=gone.length?`<details class="hmore" style="margin-top:14px"><summary>Removed clubs (${gone.length})</summary>${gone.map(c=>`<div class="mrow"><span>${esc(c.name)}${c.suburb?` <span class="note">${esc(c.suburb)}</span>`:""}</span><button type="button" class="btn" data-unremoveclub="${esc(c.id)}">Put back</button></div>`).join("")}</details>`:"";
-  if(!mine.length){box.innerHTML=`<div class="empty" style="margin-top:12px"><strong>No clubs yet for ${esc(regionLabel())}.</strong>Add a club below with a link to its gig page, or <button type="button" class="btn link" style="padding:0" data-suggestclubs>ask Claude to suggest clubs</button>.</div>`+goneHTML;return}
+  if(!mine.length){box.innerHTML=`<div class="empty" style="margin-top:12px"><strong>No clubs yet for ${esc(regionLabel())}.</strong>Add a club below with a link to its gig page, or <button type="button" class="btn link" style="padding:0" data-suggestclubs>suggest clubs</button>.</div>`+goneHTML;return}
   box.innerHTML=`<p class="note" style="margin:8px 0">Clubs in <b>${esc(regionLabel())}</b>. <button type="button" class="btn link" style="padding:0" data-suggestclubs>Suggest more</button></p>`+[...mine].sort((a,b)=>(a.order??99)-(b.order??99)||a.name.localeCompare(b.name)).map(c=>{
     if(S.editClub===c.id) return `<form class="card inline" data-clubform="${esc(c.id)}">
       <h3>Edit club</h3>
@@ -1464,8 +1464,7 @@ function renderOnb(){
   if(H.noWrite){box.innerHTML=`<div class="onb"><div class="welcome"><span class="gmark big" aria-hidden="true">♫</span></div>
     <section class="hbox"><span class="lab">Almost there</span><h3>Our Gig Guide can't save for you yet</h3>
     <p>You can open it, but you haven't been given access to save your ratings and start your guide.</p>
-    <p><b>Ask Mark</b> (or whoever invited you) to add the email address you use for Claude in the app's <b>Share</b> box, set to <b>Can edit</b>. Then open your invite link again.</p></section>
-    <p class="msg">Mark: also check Share › General access isn't set to Anyone with the link. With a public link, friends can look but can't save.</p></div>`;return}
+    <p>Reload the page and try again. If it still says this, sign out at the bottom of Settings, sign back in with Google, and let Mark know.</p></section></div>`;return}
   const okInv=inv&&!inv.bad&&!inv.own;
   const ownCard=inv&&!inv.bad&&inv.own?`<section class="hbox"><span class="lab">You're invited</span><h3>${esc(inv.from||'A friend')} invited you to Our Gig Guide</h3>
     <p>Start your own gig guide with ${esc(inv.from?inv.from+"'s":'their')} clubs and the bands ${esc(inv.from||'they')} like${inv.from?'s':''}, then make it yours.</p>
