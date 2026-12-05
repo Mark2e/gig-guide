@@ -2,8 +2,8 @@
    - Sign-in: Google, through Firebase.
    - Private data (groups, ratings, plans, invites, usage counts): Firestore.
    - Shared gig data (clubs, gigs, bands, ...): data/shared.json, copied from Mark's app each week.
-     Anything a friend adds to shared data (a new club, a new area) is saved in Firestore "shared"
-     and shown on top of the weekly copy until Mark's weekly check takes it in. */
+     Anything a friend adds to shared data (a new club, a new area) is saved in their own private space
+     (only they see it) and copied to "suggestions" for Mark's weekly check. Nobody can change what others see. */
 (function(){
   var CFG={apiKey:"AIzaSyD8JHAzNDxUyN1cc9tPITQCWy-3Mq3olhU",authDomain:"our-gig-guide.firebaseapp.com",projectId:"our-gig-guide",
     storageBucket:"our-gig-guide.firebasestorage.app",messagingSenderId:"76576510595",appId:"1:76576510595:web:bec564079e51b8c39101b6"};
@@ -28,10 +28,16 @@
   var staticData=null,staticP=null,overlay={},overlayReady=null,listeners=[];
   function loadStatic(){if(staticP)return staticP;
     staticP=fetch('data/shared.json?h='+Math.floor(Date.now()/36e5),{cache:'no-cache'}).then(function(r){return r.ok?r.json():{}}).catch(function(){return {}}).then(function(j){staticData=j||{};return staticData});return staticP}
+  /* a person's own additions to shared data: only they see them; a copy goes to "suggestions" for Mark's weekly check */
+  function mine(){return fs.collection('users').doc(me.uid).collection('shared')}
   function startOverlay(){if(overlayReady)return overlayReady;
     overlayReady=new Promise(function(res){var first=true;
-      fs.collection('shared').onSnapshot(function(q){var o={};q.docs.forEach(function(d){var x=d.data()||{};if(x.col&&x.id)o[x.col+'/'+x.id]=x});overlay=o;if(first){first=false;res()}listeners.forEach(function(f){try{f()}catch(e){}})},
+      mine().onSnapshot(function(q){var o={};q.docs.forEach(function(d){var x=d.data()||{};if(x.col&&x.id)o[x.col+'/'+x.id]=x});overlay=o;if(first){first=false;res()}listeners.forEach(function(f){try{f()}catch(e){}})},
         function(){if(first){first=false;res()}})});return overlayReady}
+  function saveShared(col,id,body){var at=Date.now(),doc=Object.assign({col:col,id:id,at:at},body);
+    fs.collection('suggestions').add(doc).catch(function(){});
+    overlay[col+'/'+id]=doc;listeners.forEach(function(f){try{f()}catch(e){}});
+    return wrapP(mine().doc(col+'~'+id).set(doc))}
   function merged(col){var base=(staticData&&staticData[col])||{},out={};for(var k in base)out[k]=base[k];
     for(var key in overlay){var x=overlay[key];if(x.col!==col)continue;if(x.deleted)delete out[x.id];else out[x.id]=Object.assign({},out[x.id]||{},x.data||{})}return out}
   function fakeDoc(id,data){return {id:id,exists:data!==undefined&&data!==null,data:function(){return data?JSON.parse(JSON.stringify(data)):undefined},metadata:{fromCache:false,hasPendingWrites:false}}}
@@ -44,10 +50,10 @@
   function clean(o){o=JSON.parse(JSON.stringify(o||{}));delete o.addedBy;delete o.by;delete o.hh;return o}
   function sharedDoc(col,id){var ref={id:id,path:col+'/'+id,
     get:function(){return ready().then(function(){return fakeDoc(id,merged(col)[id])})},
-    set:function(d){return wrapP(fs.collection('shared').doc(col+'~'+id).set({col:col,id:id,data:clean(d),at:Date.now()}))},
+    set:function(d){return saveShared(col,id,{data:clean(d)})},
     update:function(d){return ready().then(function(){var cur=merged(col)[id];if(!cur)throw {code:'invalid_argument',message:'missing'};
-      return wrapP(fs.collection('shared').doc(col+'~'+id).set({col:col,id:id,data:clean(Object.assign({},cur,d)),at:Date.now()}))})},
-    delete:function(){return wrapP(fs.collection('shared').doc(col+'~'+id).set({col:col,id:id,deleted:true,at:Date.now()}))},
+      return saveShared(col,id,{data:clean(Object.assign({},cur,d))})})},
+    delete:function(){return saveShared(col,id,{deleted:true})},
     onSnapshot:function(next,error){var live=true,fire=function(){if(live)next(fakeDoc(id,merged(col)[id]))};ready().then(function(){fire();listeners.push(fire)});
       return function(){live=false;listeners=listeners.filter(function(f){return f!==fire})}},
     collection:function(){throw new TypeError('not supported')},acquire:function(){return Promise.resolve({acquired:true})}};return ref}

@@ -7,4 +7,4 @@ Sign in with Google; each group's ratings, plans and clubs are kept in Firebase 
 - `shim.js` stands in for Claude's page tools (sign-in, saving).
 - `data/shared.json` is this fortnight's clubs, gigs and bands, copied from Mark's app each week by `tools/make_shared.py`.
 - `stats.html` is Mark's usage page (counts only).
-- `firestore.rules` is what's pasted into Firebase › Firestore › Rules.
+- `firestore.rules` is what's pasted into Firebase › Firestore › Rules. Groups are members-only; friends' additions to shared data stay private to them, with an add-only copy in `suggestions`.

@@ -6,9 +6,22 @@ service cloud.firestore {
     function isOwner() {
       return signedIn() && get(/databases/$(db)/documents/config/owner).data.uid == me();
     }
-    // Each group's ratings, plans and clubs. The 12-letter group code is the key, as in Mark's app.
+    function members(code) {
+      return get(/databases/$(db)/documents/hh/$(code)/settings/meta).data.get('members', []);
+    }
+    // A group's card: name and member list. Anyone with the group code can look, start it, or add only themselves.
+    match /hh/{code}/settings/meta {
+      allow get: if signedIn();
+      allow create: if signedIn() && request.resource.data.members == [me()];
+      allow update: if signedIn() && (
+        me() in resource.data.get('members', []) ||
+        (request.resource.data.get('members', []).toSet().hasAll(resource.data.get('members', []).toSet()) &&
+         request.resource.data.get('members', []).toSet().difference(resource.data.get('members', []).toSet()) == [me()].toSet())
+      );
+    }
+    // Each group's ratings, plans and clubs: members only
     match /hh/{code}/{sub}/{doc=**} {
-      allow read, write: if signedIn();
+      allow read, write: if signedIn() && me() in members(code);
     }
     // Group names and one-use invite links: look up one at a time, never list
     match /inv/{t} {
@@ -35,10 +48,10 @@ service cloud.firestore {
       allow get, write: if signedIn() && me() == uid;
       allow list: if isOwner();
     }
-    // New clubs or areas friends add, for Mark's weekly check to take in
-    match /shared/{id} {
+    // New clubs or areas friends suggest, for Mark's weekly check. Add only: nobody can change or delete one.
+    match /suggestions/{id} {
       allow read: if true;
-      allow create, update: if signedIn();
+      allow create: if signedIn() && request.resource.data.keys().hasOnly(['col', 'id', 'data', 'deleted', 'at']);
     }
     // Mark claims the usage page once; it never changes after
     match /config/owner {
