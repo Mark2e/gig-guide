@@ -81,10 +81,12 @@
     else if(window.ggCanInstall)h+='<div class="ggCard"><p>One tap and it sits on your home screen like any other app.</p><button type="button" class="ggBtn" id="ggInst">Add it now</button></div>';
     else if(!E.phone)h+='<div class="ggCard"><p>Home screens are for phones. Point your phone camera at this code to open Gig Guide there, then come back to this page on your phone.</p><div class="ggQr" id="ggQr"></div></div>';
     else if(E.android){
-      h+=(E.samsung?'<div class="ggCard"><p><b>In Samsung Internet:</b></p><ol><li>Tap <span class="ggKey">≡</span> at the bottom right.</li><li>Tap <b>Add page to</b>, then <b>Home screen</b>, then <b>Add</b>.</li></ol></div>':
+      h+=(
         '<div class="ggCard"><p><b>Step 1.</b> Open it in Chrome. (If you\'re already in Chrome, skip to step 2.)</p><a class="ggBtn" href="'+esc(chromeLink())+'">Open in Chrome</a></div>'+
         '<div class="ggCard"><p><b>Step 2.</b> In Chrome:</p><ol><li>If a button says <b>Add it now</b> or <b>Install</b>, tap it. Done.</li>'+
-        '<li>Otherwise tap <span class="ggKey">⋮</span> (three dots) at the top right.</li><li>Tap <b>Add to Home screen</b> (or <b>Install app</b>), then <b>Install</b> or <b>Add</b>.</li></ol></div>')+
+        '<li>Otherwise tap <span class="ggKey">⋮</span> (three dots) at the top right.</li><li>Tap <b>Add to Home screen</b> (or <b>Install app</b>), then <b>Install</b> or <b>Add</b>.</li></ol>'+
+        '<p class="ggSm">Chrome is a separate browser, so it asks you to sign in with Google once more.</p></div>'+
+        (E.samsung?'<div class="ggCard"><p class="ggSm"><b>Rather stay in Samsung Internet?</b> Look for a small download arrow <span class="ggKey">⤓</span> in the address bar and tap it. If there isn\'t one, Samsung Internet can only bookmark the page, so use Chrome.</p></div>':''))+
         '<div class="ggCard"><p class="ggSm">Still stuck? Copy the link, open Chrome yourself, and paste it into the address bar at the top.</p>'+COPY_HINT+'</div>';
     } else {
       if(E.inApp)h+='<div class="ggCard"><p><b>Step 1.</b> You\'re inside another app. Open Gig Guide in Safari: tap <span class="ggKey">•••</span> or the compass, then <b>Open in Safari</b>.</p><p class="ggSm">Can\'t see that? Copy the link, open Safari, and paste it into the address bar.</p>'+COPY_HINT+'</div>';
@@ -94,7 +96,7 @@
         (E.inApp?'':'<p class="ggSm">No Share button? You may be inside another app. Copy the link, open Safari, and paste it into the address bar.</p>'+COPY_HINT)+'</div>';
     }
     if(!E.standalone)h+='<button type="button" class="ggBtn ggPlain" id="ggDone">I\'ve done it</button>';
-    var o=overlay(h);
+    var o=overlay(h);o.setAttribute('data-gghome','1');
     var i=o.querySelector('#ggInst');if(i)i.onclick=function(){window.ggInstall().then(function(ok){if(ok)done()})};
     var q=o.querySelector('#ggQr');if(q)qrInto(q,SITE);
     var d=o.querySelector('#ggDone');if(d)d.onclick=done;
@@ -124,6 +126,7 @@
       var v=document.getElementById('view-gigs'),bar=document.getElementById('hsBar');
       if(document.body.classList.contains('onbmode')||!v||v.hidden||!bar||bar.hidden||document.getElementById('ggOv')||[].some.call(document.querySelectorAll('[aria-modal="true"]'),function(d){return d.offsetParent!==null})||document.getElementById('fbGate')&&!document.getElementById('fbGate').hidden)return;
       clearInterval(t);try{localStorage.setItem('gg_hsAuto','1')}catch(e){}window.ggHomeHelp()},2000)}
+  window.addEventListener('beforeinstallprompt',function(){setTimeout(function(){var o=document.getElementById('ggOv');if(o&&o.getAttribute('data-gghome')&&window.ggCanInstall)window.ggHomeHelp()},0)});
   function start(){addButtons();autoHelp()}
   if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',start);else start();
 })();
