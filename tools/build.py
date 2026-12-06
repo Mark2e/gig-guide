@@ -14,7 +14,7 @@ HEADTAGS = ('<link rel="icon" href="icon.png"><link rel="apple-touch-icon" href=
 HEAD = (f'<script src="https://www.gstatic.com/firebasejs/{FB}/firebase-app-compat.js"></script>'
         f'<script src="https://www.gstatic.com/firebasejs/{FB}/firebase-auth-compat.js"></script>'
         f'<script src="https://www.gstatic.com/firebasejs/{FB}/firebase-firestore-compat.js"></script>'
-        '<script src="shim.js"></script>'
+        '<script src="shim.js"></script><script src="share.js"></script>'
 
         '<meta name="apple-mobile-web-app-title" content="Gig Guide">')
 
@@ -53,9 +53,10 @@ CHANGES = [
     ('<h1>Our <span>Gig Guide</span></h1>', '<h1>Gig <span>Guide</span></h1>'),
     # home screen: one-tap install where the phone offers it (shim.js sets window.ggCanInstall / ggInstall)
     ("""<button class="hsgo" id="hsGo">Show me how</button>""", """<button class="hsgo" id="hsGo">'+(window.ggCanInstall?'Add it now':'Show me how')+'</button>"""),
+    ("""<h3>Put Our Gig Guide on your home screen</h3>""", """<h3>Put Gig Guide on your home screen</h3>"""),
     # band photos: a rated band with no photo of its own shows a shared one (e.g. photos/<key>.jpg in the repo)
     ("""return r.photo?{src:r.photo,r}:null};""", """if(r.photo)return {src:r.photo,r};const sp=sharedFor(ratedKey(act))[0];return sp?{src:sp.url,r:sp}:null};"""),
-    ("""$('hsGo').onclick=()=>{track('homescreen_open');showTab('settings');""", """$('hsGo').onclick=async()=>{track('homescreen_open');if(window.ggCanInstall&&window.ggInstall){if(await window.ggInstall())markHome();else renderHsBar();return}showTab('settings');"""),
+    ("""$('hsGo').onclick=()=>{track('homescreen_open');showTab('settings');""", """$('hsGo').onclick=async()=>{track('homescreen_open');if(window.ggCanInstall&&window.ggInstall){if(await window.ggInstall())markHome();else renderHsBar();return}if(window.ggHomeHelp){window.ggHomeHelp();return}showTab('settings');"""),
 ]
 
 

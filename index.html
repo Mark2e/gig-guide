@@ -1,6 +1,6 @@
 <!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style><title>Gig Guide</title><link rel="icon" href="icon.png"><link rel="apple-touch-icon" href="apple-touch-icon.png"><link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#d2441e"><meta name="apple-mobile-web-app-title" content="Gig Guide"></head><body>
 <title>Gig Guide</title>
-<meta name="claude:viewport-fit-sides" content="cover"><script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script><script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script><script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script><script src="shim.js"></script><meta name="apple-mobile-web-app-title" content="Gig Guide">
+<meta name="claude:viewport-fit-sides" content="cover"><script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script><script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script><script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script><script src="shim.js"></script><script src="share.js"></script><meta name="apple-mobile-web-app-title" content="Gig Guide">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Big+Shoulders+Display:wght@600;800&family=Figtree:wght@400;500;600&family=JetBrains+Mono:wght@500&display=swap">
 <style>
@@ -2084,13 +2084,13 @@ function renderAreaSetup(){
 let fromIcon=false;try{fromIcon=location.hash==='#icon'}catch(e){}
 const IS_PHONE=/Android|iPhone|iPad|iPod/i.test(navigator.userAgent||'')||(/Macintosh/.test(navigator.userAgent||'')&&navigator.maxTouchPoints>1);
 const HS_KEY='gg_hsDone';
-function hsCardInner(preview){return `<div class="hscard"><div class="hshead"><span class="gmark big" aria-hidden="true">♫</span><div><span class="hslabel">One last step</span><h3>Put Our Gig Guide on your home screen</h3><p>Then it opens with one tap, like any other app.</p></div></div>
+function hsCardInner(preview){return `<div class="hscard"><div class="hshead"><span class="gmark big" aria-hidden="true">♫</span><div><span class="hslabel">One last step</span><h3>Put Gig Guide on your home screen</h3><p>Then it opens with one tap, like any other app.</p></div></div>
   ${preview?'<span class="hsgo hl">Show me how</span>':'<button class="hsgo" id="hsGo">'+(window.ggCanInstall?'Add it now':'Show me how')+'</button><div class="hsfoot"><button class="hslink" id="hsYes">I\'ve done this</button><button class="hslink" id="hsLater">Remind me later</button></div>'}</div>`}
 function hsDoneYet(){try{return localStorage.getItem(HS_KEY)==='1'}catch(e){return false}}
 function renderHsBar(){const box=$('hsBar');if(!box)return;let later=0;try{later=+localStorage.getItem(HS_KEY+'Later')||0}catch(e){}
   const show=!!hhId&&!hsDoneYet()&&IS_PHONE&&Date.now()-later>3*864e5;box.hidden=!show;if(!show){box.innerHTML='';return}
   box.innerHTML=hsCardInner(false);
-  $('hsGo').onclick=async()=>{track('homescreen_open');if(window.ggCanInstall&&window.ggInstall){if(await window.ggInstall())markHome();else renderHsBar();return}showTab('settings');setTimeout(()=>{const c=$('hsCardSet');if(c)c.scrollIntoView({block:'start'})},80)};
+  $('hsGo').onclick=async()=>{track('homescreen_open');if(window.ggCanInstall&&window.ggInstall){if(await window.ggInstall())markHome();else renderHsBar();return}if(window.ggHomeHelp){window.ggHomeHelp();return}showTab('settings');setTimeout(()=>{const c=$('hsCardSet');if(c)c.scrollIntoView({block:'start'})},80)};
   $('hsYes').onclick=markHome;$('hsLater').onclick=()=>{try{localStorage.setItem(HS_KEY+'Later',String(Date.now()))}catch(e){}renderHsBar()};}
 function markHome(){try{localStorage.setItem(HS_KEY,'1')}catch(e){}track('homescreen');flushStats();renderHsBar();const d=$('hsDone');if(d){d.textContent='✓ On your home screen';d.disabled=true}say('Thanks, noted')}
 

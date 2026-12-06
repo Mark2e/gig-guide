@@ -123,6 +123,12 @@
       '#fbGo{font:600 17px Figtree,sans-serif;background:#fff;color:#222;border:0;border-radius:999px;padding:14px 22px;min-height:52px;cursor:pointer;display:inline-flex;gap:10px;align-items:center;justify-content:center}'+
       '#fbGo .g{font-weight:800;color:#4285f4}';
     document.head.appendChild(st);document.body.appendChild(g);
+    /* opened inside Facebook, Instagram etc.: Google blocks sign-in there, so send them to Chrome / Safari first */
+    var E=window.ggEnv&&window.ggEnv();if(E&&E.inApp){var w=document.createElement('div');w.className='ggGate';
+      w.innerHTML=E.android?'<p><b>First, open this in Chrome.</b> Google sign-in doesn\'t work inside this app.</p><a href="'+window.ggChromeLink()+'">Open in Chrome</a>':
+        '<p><b>First, open this in Safari.</b> Google sign-in doesn\'t work inside this app. Tap <b>•••</b> or the compass, then <b>Open in Safari</b>. Or copy the link and paste it into Safari.</p><button type="button" id="ggGateCopy">Copy the link</button>';
+      var bx=g.querySelector('.fbBox');bx.insertBefore(w,document.getElementById('fbGo'));
+      var cb=document.getElementById('ggGateCopy');if(cb)cb.onclick=function(){try{navigator.clipboard.writeText(location.href.split('#')[0]).then(function(){cb.textContent='✓ Copied. Now open Safari and paste it.'})}catch(x){}}}
     document.getElementById('fbGo').onclick=function(){var p=new fb.auth.GoogleAuthProvider();p.setCustomParameters({prompt:'select_account'});var m=document.getElementById('fbMsg');m.textContent='';
       auth.signInWithPopup(p).catch(function(e){var c=e&&e.code||'';
         if(/popup-blocked|operation-not-supported|web-storage-unsupported/.test(c))return auth.signInWithRedirect(p);
