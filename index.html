@@ -1862,21 +1862,21 @@ function tourArt(k){
     <div class="club"><input type="checkbox" checked><span class="cn"><b>Ettalong Diggers</b><span>Ettalong Beach</span></span></div>
     <div class="club"><input type="checkbox"><span class="cn"><b>Hornsby RSL <span class="tag far">Long drive</span></b><span>Hornsby</span></span></div></div>`);
   if(k==='household')return tshot(`<div class="setcard"><h3>Group</h3><div><b style="font-size:17px">${esc(hhName())}</b><span class="msg" style="display:block">Everyone in it shares your ratings and plans</span></div></div>
-    <section class="hcard"><span class="lab">Invite someone</span><span class="btn primary big hl">＋ Invite someone</span></section>
+    <section class="hcard"><span class="lab">Share</span><span class="btn primary big hl">📤 Share Gig Guide with a friend</span><span class="msg">A QR code shows straight away for your friend to scan.</span></section>
     <section class="hcard"><span class="lab">Privacy</span><p class="msg">Your ratings, notes, plans and ticked clubs stay inside this group.</p></section>`);
   if(k==='home')return tshot(hsCardInner(true));
   return '';
 }
 const INTRO=[
- ['welcome','Welcome to Our Gig Guide',()=>`Live bands at the clubs in <b>${esc(regionLabel())}</b> every weekend, checked automatically each Tuesday. Your favourite bands stand out, and the best of the rest are picked for you. These pages show the main parts of the app.`,null],
+ ['welcome','Welcome to Gig Guide',()=>`Live bands at the clubs in <b>${esc(regionLabel())}</b> every weekend, checked automatically each Tuesday. Your favourite bands stand out, and the best of the rest are picked for you. These pages show the main parts of the app.`,null],
  ['picks','This weekend','Gigs opens with a few headings you tap to open. Your bands shows where the bands you rate are playing, Friday first. Switch between this weekend and next.',['See this weekend',()=>showTab('gigs')]],
  ['gigs','Every gig, night by night','Tap Friday, Saturday or Sunday to see that day\'s acts by start time. One day opens at a time, so it\'s not one long list. Tap ▶ Listen to hear them, and ＋ Maybe to remember one. Your Must-see bands get a gold stripe. Tick Show band photos to see photos in the list.',['Open Gigs',()=>showTab('gigs')]],
  ['rate','Rate the bands you see','★ Good, ♪ Listen (good music, not for dancing), ★★ Must-see or ✕ Dud. After a night out the app asks how they were. Duds get a big DUD so you don\'t waste a night.',null],
  ['plan','Maybe, then Let\'s go','Tap ＋ Maybe on a gig, then tap again for Let\'s go. 💬 Copy invite gives you a message with the band, time, place, map and a link to listen, ready to text to friends.',null],
  ['bands','Your bands','My bands lists everyone you\'ve rated, with their photo and next gig. Type a name in the box to find or add a band. Tap 🤝 Share this photo to let other people use your photo, or 🖼 Shared photos to use one someone else has shared.',['Open My bands',()=>showTab('bands')]],
  ['clubs','Pick your clubs','Tick the clubs you go to. Long drives only show when you turn them on in Filters, so a Must-see band further away doesn\'t slip past. You can change your area in Settings.',['Open Clubs',()=>showTab('clubs')]],
- ['household','Invite your friends','Tap Invite a friend in Settings. Each friend gets their own gig guide for their own area, with their own clubs and bands. Your ratings and plans stay private.',['Invite a friend',()=>{H.invWiz={step:1,email:'',kind:null};openPage('household')}]],
- ['home','Put it on your home screen','Tap Show me how on the green card, or Settings › Add to home screen, so Our Gig Guide opens with one tap like any other app.',['Open Settings',()=>showTab('settings')]]
+ ['household','Share with your friends','Tap Share at the bottom of the screen, or Share Gig Guide with a friend at the top. A QR code shows straight away: your friend points their phone camera at it and taps the link. Not with them? Send them the link instead. Each friend gets their own guide for their own area, and your ratings and plans stay private.',['Share now',()=>{if(window.ggShare)window.ggShare();else{H.invWiz={step:1,email:'',kind:null};openPage('household')}}]],
+ ['home','Put it on your home screen','Tap Show me how on the green card. It gives the steps for your own phone. On Android, tap Open in Chrome, then Add it now. On iPhone, use Safari: tap Share, then Add to Home Screen. Then Gig Guide opens with one tap like any other app.',['Show me how',()=>{if(window.ggHomeHelp)window.ggHomeHelp();else showTab('settings')}]]
 ];
 let introAt=0;
 function introDone(){try{return localStorage.getItem('gg_introDone')==='1'}catch(e){return false}}
