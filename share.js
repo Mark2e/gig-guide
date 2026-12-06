@@ -84,9 +84,9 @@
       h+=(
         '<div class="ggCard"><p><b>Step 1.</b> Open it in Chrome. (If you\'re already in Chrome, skip to step 2.)</p><a class="ggBtn" href="'+esc(chromeLink())+'">Open in Chrome</a></div>'+
         '<div class="ggCard"><p><b>Step 2.</b> In Chrome:</p><ol><li>If a button says <b>Add it now</b> or <b>Install</b>, tap it. Done.</li>'+
-        '<li>Otherwise tap <span class="ggKey">⋮</span> (three dots) at the top right.</li><li>Tap <b>Add to Home screen</b> (or <b>Install app</b>), then <b>Install</b> or <b>Add</b>.</li></ol>'+
+        '<li>Otherwise tap <span class="ggKey">⋮</span> (three dots) at the top right of Chrome (bottom right if your address bar is at the bottom).</li><li>Tap <b>Add to Home screen</b> (or <b>Install app</b>), then <b>Install</b> or <b>Add</b>.</li></ol>'+
         '<p class="ggSm">Chrome is a separate browser, so it asks you to sign in with Google once more.</p></div>'+
-        (E.samsung?'<div class="ggCard"><p class="ggSm"><b>Rather stay in Samsung Internet?</b> Look for a small download arrow <span class="ggKey">⤓</span> in the address bar and tap it. If there isn\'t one, Samsung Internet can only bookmark the page, so use Chrome.</p></div>':''))+
+        (E.samsung?'<div class="ggCard"><p class="ggSm"><b>Rather stay in Samsung Internet?</b> Tap <span class="ggKey">⋮</span> at the bottom right and look for <b>Add to Home screen</b> or <b>Install</b>. If it only offers Bookmarks, Quick access and Saved pages, use Chrome instead (Step 1).</p></div>':''))+
         '<div class="ggCard"><p class="ggSm">Still stuck? Copy the link, open Chrome yourself, and paste it into the address bar at the top.</p>'+COPY_HINT+'</div>';
     } else {
       if(E.inApp)h+='<div class="ggCard"><p><b>Step 1.</b> You\'re inside another app. Open Gig Guide in Safari: tap <span class="ggKey">•••</span> or the compass, then <b>Open in Safari</b>.</p><p class="ggSm">Can\'t see that? Copy the link, open Safari, and paste it into the address bar.</p>'+COPY_HINT+'</div>';
