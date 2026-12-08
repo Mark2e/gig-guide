@@ -533,6 +533,8 @@ const fmtShort=s=>new Date(s+"T00:00:00").toLocaleDateString("en-AU",{weekday:"s
 const dow=s=>new Date(s+"T00:00:00").getDay();
 const mins=t=>{const m=String(t||"").match(/(\d+)(?:[:.](\d+))?\s*(am|pm)?/i);if(!m)return null;let h=+m[1];const ap=(m[3]||"").toLowerCase();if(ap==="pm"&&h<12)h+=12;if(ap==="am"&&h===12)h=0;if(!ap&&h<11)h+=12;return h*60+(+m[2]||0)};
 const isAfternoon=g=>{const m=mins(g.time);return m!==null&&m<17*60};
+/* Sunday music is nearly all afternoon, so the afternoon filter only hides Friday and Saturday afternoon acts */
+const aftHidden=g=>isAfternoon(g)&&dow(g.date)!==0;
 const timeHTML=g=>`${esc(g.time||"TBC")}${g.end?`<small>to ${esc(g.end)}</small>`:""}`;
 const timeText=g=>(g.time||"TBC")+(g.end?"–"+g.end:"");
 const ytSearch=g=>"https://www.youtube.com/results?search_query="+encodeURIComponent(g.act+" live band "+(g.searchHint||"NSW"));
@@ -630,7 +632,7 @@ function shown(gigs){
   let out=gigs;
   if(S.slOnly) out=out.filter(g=>S.plans[g.id]);
   if(!S.showDuds) out=out.filter(g=>level(g.act)!==-1);
-  if(!S.afternoons) out=out.filter(g=>!isAfternoon(g)||level(g.act)!==0);   // your rated bands (duds too) always show
+  if(!S.afternoons) out=out.filter(g=>!aftHidden(g)||level(g.act)!==0);   // your rated bands (duds too) always show
   if(S.danceOnly) out=out.filter(g=>level(g.act)===-1||danceScore(g)>=2||(level(g.act)>0&&!isListen(g.act)));
   return out;
 }
@@ -695,10 +697,10 @@ function renderGigs(){
     const why=[];
     if(S.slOnly)why.push("my picks only");
     if(S.danceOnly)why.push("dance-worthy only");
-    if(!S.afternoons){const n=all.filter(g=>isAfternoon(g)&&level(g.act)===0).length;if(n)why.push(n+" afternoon");}
+    if(!S.afternoons){const n=all.filter(g=>aftHidden(g)&&level(g.act)===0).length;if(n)why.push(n+" afternoon");}
     if(!S.showDuds){const n=all.filter(g=>level(g.act)===-1).length;if(n)why.push(n+" dud"+(n>1?"s":""));}
     if(farN)why.push(farN+" long-drive");
-    const hid=all.length+farN-gigs.length;$("shownCount").innerHTML=hid>0?`${hid} act${hid>1?"s":""} hidden by filters (${esc(why.join(", "))}). <button type="button" class="btn link" style="padding:0" onclick="document.getElementById('filterBtn').click()">Change</button>`:""; }const hiddenAft=S.afternoons?0:all.filter(g=>isAfternoon(g)&&level(g.act)===0).length;const hiddenDud=S.showDuds?0:all.filter(g=>level(g.act)===-1).length;
+    const hid=all.length+farN-gigs.length;$("shownCount").innerHTML=hid>0?`${hid} act${hid>1?"s":""} hidden by filters (${esc(why.join(", "))}). <button type="button" class="btn link" style="padding:0" onclick="document.getElementById('filterBtn').click()">Change</button>`:""; }const hiddenAft=S.afternoons?0:all.filter(g=>aftHidden(g)&&level(g.act)===0).length;const hiddenDud=S.showDuds?0:all.filter(g=>level(g.act)===-1).length;
   if(!gigs.length){box.innerHTML=`<div class="empty"><strong>Nothing matches.</strong>${S.danceOnly?"No dance-worthy acts at your ticked clubs this weekend. Untick “Dance-worthy only” to see everything.":"None of your ticked clubs have evening acts listed for this weekend."}${hiddenAft?` ${hiddenAft} afternoon act${hiddenAft>1?"s are":" is"} hidden; tick “Afternoon acts” to see ${hiddenAft>1?"them":"it"}.`:""}</div>`;return}
   const byDay={};gigs.forEach(g=>(byDay[g.date]=byDay[g.date]||[]).push(g));
   Object.keys(byDay).forEach(d=>{if(dow(d)===0&&!byDay[d].some(useful))delete byDay[d]});   // Sunday only when a named act is on

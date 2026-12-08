@@ -127,6 +127,13 @@
       if(document.body.classList.contains('onbmode')||!v||v.hidden||!bar||bar.hidden||document.getElementById('ggOv')||[].some.call(document.querySelectorAll('[aria-modal="true"]'),function(d){return d.offsetParent!==null})||document.getElementById('fbGate')&&!document.getElementById('fbGate').hidden)return;
       clearInterval(t);try{localStorage.setItem('gg_hsAuto','1')}catch(e){}window.ggHomeHelp()},2000)}
   window.addEventListener('beforeinstallprompt',function(){setTimeout(function(){var o=document.getElementById('ggOv');if(o&&o.getAttribute('data-gghome')&&window.ggCanInstall)window.ggHomeHelp()},0)});
-  function start(){addButtons();autoHelp()}
+  /* Clubs: there is no Claude in this version, so "Suggest more" opens the Add a club form, and the wording says what really happens next */
+  document.addEventListener('click',function(e){var b=e.target.closest&&e.target.closest('#clubList [data-suggestclubs]');if(!b)return;
+    e.preventDefault();e.stopImmediatePropagation();var d=document.querySelector('#view-clubs details.lookup');if(d){d.open=true;d.scrollIntoView({block:'start',behavior:'smooth'});setTimeout(function(){var n=document.getElementById('newName');if(n)n.focus()},400)}},true);
+  function clubWords(){
+    document.querySelectorAll('#clubList [data-suggestclubs]').forEach(function(b){if(b.textContent!=='＋ Add a club')b.textContent='＋ Add a club'});
+    var u=document.getElementById('newUrl');if(u&&!u.dataset.gg){u.dataset.gg='1';u.placeholder='https://… the club\'s website (any page is fine)';var l=u.parentNode;if(l&&l.firstChild&&l.firstChild.nodeType===3)l.firstChild.textContent='Club website (required)'}
+    var m=document.getElementById('addMsg');if(m&&/next Tuesday run/.test(m.textContent))m.textContent=m.textContent.replace(/It'll be checked from the next Tuesday run\./,'It\'s on your list now. Mark adds new clubs to the weekly check, and its gigs show from the Tuesday after that.')}
+  function start(){addButtons();autoHelp();clubWords();try{new MutationObserver(clubWords).observe(document.body,{childList:true,subtree:true,characterData:true})}catch(e){}}
   if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',start);else start();
 })();

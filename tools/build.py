@@ -59,6 +59,11 @@ CHANGES = [
     ("""['household','Invite your friends','Tap Invite a friend in Settings. Each friend gets their own gig guide for their own area, with their own clubs and bands. Your ratings and plans stay private.',['Invite a friend',()=>{H.invWiz={step:1,email:'',kind:null};openPage('household')}]],""", """['household','Share with your friends','Tap Share at the bottom of the screen, or Share Gig Guide with a friend at the top. A QR code shows straight away: your friend points their phone camera at it and taps the link. Not with them? Send them the link instead. Each friend gets their own guide for their own area, and your ratings and plans stay private.',['Share now',()=>{if(window.ggShare)window.ggShare();else{H.invWiz={step:1,email:'',kind:null};openPage('household')}}]],"""),
     ("""['home','Put it on your home screen','Tap Show me how on the green card, or Settings › Add to home screen, so Our Gig Guide opens with one tap like any other app.',['Open Settings',()=>showTab('settings')]]""", """['home','Put it on your home screen','Tap Show me how on the green card. It gives the steps for your own phone. On Android, tap Open in Chrome, then Add it now. On iPhone, use Safari: tap Share, then Add to Home Screen. Then Gig Guide opens with one tap like any other app.',['Show me how',()=>{if(window.ggHomeHelp)window.ggHomeHelp();else showTab('settings')}]]"""),
     ("""['welcome','Welcome to Our Gig Guide',""", """['welcome','Welcome to Gig Guide',"""),
+    # Sunday afternoon gigs always show (afternoon filter is for Fri/Sat only)
+    ("""const isAfternoon=g=>{const m=mins(g.time);return m!==null&&m<17*60};""", """const isAfternoon=g=>{const m=mins(g.time);return m!==null&&m<17*60};
+/* Sunday music is nearly all afternoon, so the afternoon filter only hides Friday and Saturday afternoon acts */
+const aftHidden=g=>isAfternoon(g)&&dow(g.date)!==0;"""),
+    ("""if(!S.afternoons) out=out.filter(g=>!isAfternoon(g)||level(g.act)!==0);""", """if(!S.afternoons) out=out.filter(g=>!aftHidden(g)||level(g.act)!==0);"""),
     # band photos: a rated band with no photo of its own shows a shared one (e.g. photos/<key>.jpg in the repo)
     ("""return r.photo?{src:r.photo,r}:null};""", """if(r.photo)return {src:r.photo,r};const sp=sharedFor(ratedKey(act))[0];return sp?{src:sp.url,r:sp}:null};"""),
     ("""$('hsGo').onclick=()=>{track('homescreen_open');showTab('settings');""", """$('hsGo').onclick=async()=>{track('homescreen_open');if(window.ggCanInstall&&window.ggInstall){if(await window.ggInstall())markHome();else renderHsBar();return}if(window.ggHomeHelp){window.ggHomeHelp();return}showTab('settings');"""),
@@ -67,6 +72,7 @@ CHANGES = [
 
 # wording that mentions Claude where the friends' version has no Claude (replace every copy, none required)
 SOFT = [
+    ('isAfternoon(g)&&level(g.act)===0', 'aftHidden(g)&&level(g.act)===0'),
     ('Ask Claude for more clubs nearby', 'Find more clubs nearby'),
     ("Claude will look for clubs near you in Tuesday\\'s check.", "The Tuesday check will look for clubs near you."),
     ("Claude isn\\'t available here to find that town. Pick an area below.", "Couldn\\'t find that town. Pick an area below, or add your clubs on the Clubs tab."),
