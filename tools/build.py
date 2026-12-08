@@ -67,6 +67,9 @@ const aftHidden=g=>isAfternoon(g)&&dow(g.date)!==0;"""),
     # band photos: a rated band with no photo of its own shows a shared one (e.g. photos/<key>.jpg in the repo)
     ("""return r.photo?{src:r.photo,r}:null};""", """if(r.photo)return {src:r.photo,r};const sp=sharedFor(ratedKey(act))[0];return sp?{src:sp.url,r:sp}:null};"""),
     ("""$('hsGo').onclick=()=>{track('homescreen_open');showTab('settings');""", """$('hsGo').onclick=async()=>{track('homescreen_open');if(window.ggCanInstall&&window.ggInstall){if(await window.ggInstall())markHome();else renderHsBar();return}if(window.ggHomeHelp){window.ggHomeHelp();return}showTab('settings');"""),
+    # invite email + SMS link the 1-minute promo video
+    ('4. Put it on your home screen (the app shows you how) so it opens like any other app.', '4. Put it on your home screen (the app shows you how) so it opens like any other app.\n\nSee it in action (1-minute video): https://mark2e.github.io/gig-guide/promo.html'),
+    ("and sign in with Google. I've emailed you the details.", "and sign in with Google. 1-minute video: https://mark2e.github.io/gig-guide/promo.html I've emailed you the details."),
 ]
 
 

@@ -1595,9 +1595,11 @@ Getting started (about 2 minutes):
 3. Our Gig Guide opens. ${join?`You're in, with our clubs and ratings already set up.`:`Pick your area, untick any clubs you don't go to, and rate a few bands you know.`}
 4. Put it on your home screen (the app shows you how) so it opens like any other app.
 
+See it in action (1-minute video): https://mark2e.github.io/gig-guide/promo.html
+
 ${me?`Cheers,
 ${me}`:'Cheers'}`;
-  const sms=`Hi${W.first?' '+W.first:''}! ${join?`I've added you to our Gig Guide`:`I've set you up on Our Gig Guide, a free app that finds live bands at the clubs`}. Open ${link} and sign in with Google. I've emailed you the details.${me?' '+me:''}`;
+  const sms=`Hi${W.first?' '+W.first:''}! ${join?`I've added you to our Gig Guide`:`I've set you up on Our Gig Guide, a free app that finds live bands at the clubs`}. Open ${link} and sign in with Google. 1-minute video: https://mark2e.github.io/gig-guide/promo.html I've emailed you the details.${me?' '+me:''}`;
   return {subject,body,sms};
 }
 function bindInviteWiz(root){

@@ -60,21 +60,21 @@
       '<p class="ggSm">It\'s free. They sign in with Google, pick their area and clubs, and get their own guide. Nothing of yours is shared.</p></div>'+
       '<div class="ggCard"><p><b>Not with them?</b> Send them the link.</p>'+
       (navigator.share?'<button type="button" class="ggBtn" id="ggSend">📤 Send them the link</button>':'')+
-      '<button type="button" class="ggBtn ggPlain" data-ggcopy="'+SITE+'">Copy the link</button><p class="ggSm" style="word-break:break-all">'+SITE+'</p></div>'+
+      '<button type="button" class="ggBtn ggPlain" data-ggcopy="'+SITE+'">Copy the link</button><a class="ggBtn ggPlain" style="display:block;text-align:center;text-decoration:none;box-sizing:border-box" href="'+SITE+'promo.html" target="_blank" rel="noopener">▶ Watch the 1-minute video</a><p class="ggSm" style="word-break:break-all">'+SITE+'</p></div>'+
       '<div class="ggCard"><p><b>What your friend will see</b></p><ol>'+
       '<li>Gig Guide opens in their phone\'s web browser.</li><li>They tap <b>Sign in with Google</b>.</li>'+
       '<li>They pick their area, then untick any clubs they don\'t go to.</li>'+
       '<li>The app then shows them how to put it on their home screen, with steps for their own phone. On most Android phones it\'s one tap.</li></ol></div>'+
       (document.getElementById('invFriend')?'<button type="button" class="ggBtn ggPlain" id="ggByEmail">Invite by email instead</button>':''));
     qrInto(o.querySelector('#ggQr'),SITE);
-    var s=o.querySelector('#ggSend');if(s)s.onclick=function(){navigator.share({title:'Gig Guide',text:'Here\'s the free Gig Guide I use to find live bands at the clubs. Open the link and sign in with Google:',url:SITE}).catch(function(){})};
+    var s=o.querySelector('#ggSend');if(s)s.onclick=function(){navigator.share({title:'Gig Guide',text:'Here\'s the free Gig Guide I use to find live bands at the clubs. See it in action (1-minute video): '+SITE+'promo.html  Then open this link and sign in with Google:',url:SITE}).catch(function(){})};
     var e=o.querySelector('#ggByEmail');if(e)e.onclick=function(){o.remove();try{showTab('settings')}catch(x){}var b=document.getElementById('invFriend');if(b)b.click()};
     try{if(typeof track==='function')track('share_open')}catch(x){}
   };
 
   /* ---------- home-screen help for this phone ---------- */
   function done(){try{localStorage.setItem('gg_hsDone','1')}catch(e){}try{if(window.renderHsBar)window.renderHsBar()}catch(e){}var o=document.getElementById('ggOv');if(o)o.remove()}
-  var COPY_HINT='<button type="button" class="ggBtn ggPlain" data-ggcopy="'+SITE+'">Copy the link</button>';
+  var COPY_HINT='<button type="button" class="ggBtn ggPlain" data-ggcopy="'+SITE+'">Copy the link</button><a class="ggBtn ggPlain" style="display:block;text-align:center;text-decoration:none;box-sizing:border-box" href="'+SITE+'promo.html" target="_blank" rel="noopener">▶ Watch the 1-minute video</a>';
   window.ggHomeHelp=function(){
     var E=window.ggEnv(),h='<h2>Put it on your home screen</h2>';
     if(E.standalone)h+='<div class="ggCard"><p>✓ You\'re already using Gig Guide from your home screen.</p></div>';
