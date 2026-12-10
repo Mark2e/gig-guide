@@ -10,7 +10,8 @@ OLD_LINK = 'https://claude.ai/artifact/BTGrq7pyoPLPi6h649Vg8K'
 
 FB = '10.12.2'
 HEADTAGS = ('<link rel="icon" href="icon.png"><link rel="apple-touch-icon" href="apple-touch-icon.png">'
-            '<link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#d2441e">')
+            '<link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#d2441e">'
+            '<meta property="og:title" content="Gig Guide"><meta property="og:description" content="Free. Every live band at your clubs, night by night. Rate the bands, never miss a good one."><meta property="og:image" content="https://mark2e.github.io/gig-guide/og-image.jpg"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta property="og:url" content="https://mark2e.github.io/gig-guide/"><meta name="twitter:card" content="summary_large_image">')
 HEAD = (f'<script src="https://www.gstatic.com/firebasejs/{FB}/firebase-app-compat.js"></script>'
         f'<script src="https://www.gstatic.com/firebasejs/{FB}/firebase-auth-compat.js"></script>'
         f'<script src="https://www.gstatic.com/firebasejs/{FB}/firebase-firestore-compat.js"></script>'
@@ -25,6 +26,8 @@ WELCOME_NEW = """Getting started (about 2 minutes):
 2. Tap "Sign in with Google". No new account or password needed.
 3. Our Gig Guide opens. ${join?`You're in, with our clubs and ratings already set up.`:`Pick your area, untick any clubs you don't go to, and rate a few bands you know.`}
 4. Put it on your home screen (the app shows you how) so it opens like any other app.
+
+See it in action (1-minute video): https://mark2e.github.io/gig-guide/promo.html
 """
 
 CHANGES = [
@@ -67,8 +70,7 @@ const aftHidden=g=>isAfternoon(g)&&dow(g.date)!==0;"""),
     # band photos: a rated band with no photo of its own shows a shared one (e.g. photos/<key>.jpg in the repo)
     ("""return r.photo?{src:r.photo,r}:null};""", """if(r.photo)return {src:r.photo,r};const sp=sharedFor(ratedKey(act))[0];return sp?{src:sp.url,r:sp}:null};"""),
     ("""$('hsGo').onclick=()=>{track('homescreen_open');showTab('settings');""", """$('hsGo').onclick=async()=>{track('homescreen_open');if(window.ggCanInstall&&window.ggInstall){if(await window.ggInstall())markHome();else renderHsBar();return}if(window.ggHomeHelp){window.ggHomeHelp();return}showTab('settings');"""),
-    # invite email + SMS link the 1-minute promo video
-    ('4. Put it on your home screen (the app shows you how) so it opens like any other app.', '4. Put it on your home screen (the app shows you how) so it opens like any other app.\n\nSee it in action (1-minute video): https://mark2e.github.io/gig-guide/promo.html'),
+    # invite SMS links the 1-minute promo video (the email's link is in WELCOME_NEW)
     ("and sign in with Google. I've emailed you the details.", "and sign in with Google. 1-minute video: https://mark2e.github.io/gig-guide/promo.html I've emailed you the details."),
 ]
 
